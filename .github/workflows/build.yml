@@ -41,6 +41,8 @@ jobs:
         ./configure ${{ matrix.cmdline }}
     - name: Build
       run: make
+    - name: Test
+      run: make check || { cat keepalived/test-suite.log; exit 1; }
 
   build-musl:
     runs-on: ubuntu-latest
