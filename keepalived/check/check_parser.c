@@ -162,13 +162,24 @@ vs_handler(const vector_t *strvec)
 	if (!strvec)
 		return;
 
+	if (vector_size(strvec) < 2) {
+		report_config_error(CONFIG_GENERAL_ERROR, "virtual_server requires type - ignoring");
+		return;
+	}
+
 	param1 = strvec_slot(strvec, 1);
 
 	/* Only the port of an address is optional, a group name or fwmark is not */
-	if (vector_size(strvec) >= 3 || !strcmp(param1, "group") || !strcmp(param1, "fwmark"))
+	if (vector_size(strvec) >= 3)
 		param2 = strvec_slot(strvec, 2);
-	else
+	else {
+		if (!strcmp(param1, "group") || !strcmp(param1, "fwmark")) {
+			report_config_error(CONFIG_GENERAL_ERROR, "virtual server type '%s' requires a third parameter", param1);
+			skip_block(true);
+			return;
+		}
 		param2 = NULL;
+	}
 
 	current_vs = alloc_vs(param1, param2);
 }
