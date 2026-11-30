@@ -676,6 +676,11 @@ ss_forwarding_handler(const vector_t *strvec)
 static void
 rs_handler(const vector_t *strvec)
 {
+	if (vector_size(strvec) < 2) {
+		report_config_error(CONFIG_GENERAL_ERROR, "real_server missing IP address - ignoring");
+		return;
+	}
+
 	current_rs = alloc_rs(strvec_slot(strvec, 1), vector_size(strvec) >= 3 ? strvec_slot(strvec, 2) : NULL);
 }
 
