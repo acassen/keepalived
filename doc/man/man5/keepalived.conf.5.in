@@ -2896,6 +2896,9 @@ After a parameter is defined, any occurrence of $PARAMETER followed by
 whitespace, or any occurrence of ${PARAMETER} (which need not be followed by
 whitespace) will be replaced by VALUE.
 
+When a definition is used with parameters, the definition name and the parameter(s)
+must be enclosed by {}, e.g. ${_ENV PATH}.
+
 Replacement is recursive, so that if a parameter value itself includes a
 replaceable parameter, then after the first substitution, the parameter
 in the value will then be replaced; the substitution is done at replacement
