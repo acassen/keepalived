@@ -1447,7 +1447,14 @@ AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
     exit(a[0] + b[0] + c[0] + l == 0);
   }
   ]])],
-  [LINE_type="unsigned int"], [LINE_type="int"])
+  [
+    LINE_type="unsigned int"
+    AC_DEFINE([PRI_LINE_type], ["u"], [Define printf format specifier for LINE_type])
+  ],
+  [
+    LINE_type="int"
+    AC_DEFINE([PRI_LINE_type], ["d"], [Define printf format specifier for LINE_type])
+  ])
 AC_DEFINE_UNQUOTED([LINE_type], [ $LINE_type ], [The type of parameter __line passed to __assert_fail()])
 
 # If sizeof(time_t) is only 4 bytes, then adding two times after Sat 10 Jan 13:37:04 GMT 2004
