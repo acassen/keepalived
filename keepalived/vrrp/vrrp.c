@@ -3788,21 +3788,23 @@ vrrp_complete_instance(vrrp_t * vrrp)
 	 * more strictly (vrrp->down_timer_adverts - 1) * the
 	 * advert interval. We also need to adjust these if another VRRPv3
 	 * master instance has a lower advert interval. */
-	if (vrrp->ifp && vrrp->down_timer_adverts == 1) {
-		if (IF_BASE_IFP(vrrp->ifp)->up_debounce_timer ||
-		    IF_BASE_IFP(vrrp->ifp)->down_debounce_timer) {
-			log_message(LOG_INFO, "%s: cannot use debounce timers with down_timer_adverts = 1 - resetting", vrrp->iname);
-			IF_BASE_IFP(vrrp->ifp)->up_debounce_timer = 0;
-			IF_BASE_IFP(vrrp->ifp)->down_debounce_timer = 0;
+	if (vrrp->ifp) {
+		if (vrrp->down_timer_adverts == 1) {
+			if (IF_BASE_IFP(vrrp->ifp)->up_debounce_timer ||
+			    IF_BASE_IFP(vrrp->ifp)->down_debounce_timer) {
+				log_message(LOG_INFO, "%s: cannot use debounce timers with down_timer_adverts = 1 - resetting", vrrp->iname);
+				IF_BASE_IFP(vrrp->ifp)->up_debounce_timer = 0;
+				IF_BASE_IFP(vrrp->ifp)->down_debounce_timer = 0;
 #ifdef _HAVE_VRRP_VMAC_
-			if (vrrp->ifp != vrrp->ifp->base_ifp) {
-				vrrp->ifp->up_debounce_timer = 0;
-				vrrp->ifp->down_debounce_timer = 0;
-			}
+				if (vrrp->ifp != vrrp->ifp->base_ifp) {
+					vrrp->ifp->up_debounce_timer = 0;
+					vrrp->ifp->down_debounce_timer = 0;
+				}
 #endif
-		}
-	} else	if (check_debounce_timers(vrrp, vrrp->adver_int))
-		log_message(LOG_INFO, "%s: interface %s debounce timer(s) not less that %u * advert_int - resetting", vrrp->iname, vrrp->ifp->ifname, vrrp->down_timer_adverts - 1);
+			}
+		} else if (check_debounce_timers(vrrp, vrrp->adver_int))
+			log_message(LOG_INFO, "%s: interface %s debounce timer(s) not less that %u * advert_int - resetting", vrrp->iname, vrrp->ifp->ifname, vrrp->down_timer_adverts - 1);
+	}
 
 	/* Clear track_saddr if no saddr specified */
 	if (!__test_bit(VRRP_FLAG_SADDR_FROM_CONFIG, &vrrp->flags))
