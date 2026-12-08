@@ -3788,7 +3788,7 @@ vrrp_complete_instance(vrrp_t * vrrp)
 	 * more strictly (vrrp->down_timer_adverts - 1) * the
 	 * advert interval. We also need to adjust these if another VRRPv3
 	 * master instance has a lower advert interval. */
-	if (vrrp->down_timer_adverts == 1) {
+	if (vrrp->ifp && vrrp->down_timer_adverts == 1) {
 		if (IF_BASE_IFP(vrrp->ifp)->up_debounce_timer ||
 		    IF_BASE_IFP(vrrp->ifp)->down_debounce_timer) {
 			log_message(LOG_INFO, "%s: cannot use debounce timers with down_timer_adverts = 1 - resetting", vrrp->iname);
