@@ -1776,8 +1776,10 @@ vrrp_vscript_weight_handler(const vector_t *strvec)
 {
 	int weight;
 
-	if (!read_int_strvec(strvec, 1, &weight, -253, 253, true))
+	if (!read_int_strvec(strvec, 1, &weight, -253, 253, true)) {
 		report_config_error(CONFIG_GENERAL_ERROR, "vrrp_script %s weight %s must be in [-253, 253]", current_vscr->sname, strvec_slot(strvec, 1));
+		return;
+	}
 	current_vscr->weight = weight;
 
 	if (vector_size(strvec) >= 3) {
