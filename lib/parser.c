@@ -600,8 +600,7 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		p = stpcpy(updated_param, param);
 
 	/* Add any necessary trailing 0s */
-	num_dp = shift - num_dp;
-	for (i = 0; i < num_dp; i++)
+	for (i = num_dp; i < shift; i++)
 		*p++ = '0';
 	*p = '\0';
 
