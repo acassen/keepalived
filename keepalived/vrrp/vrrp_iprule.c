@@ -126,7 +126,7 @@ inet_proto_a2n(const char *buf)
 		return -1;
 
 	proto_num = strtoul(buf, &endptr, 10);
-	if (proto_num > INT8_MAX)
+	if (proto_num > UINT8_MAX)
 		return -1;
 	if (!*endptr)
 		return proto_num;
