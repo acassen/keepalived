@@ -577,11 +577,6 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		return false;
 	}
 
-	if (param_len >= sizeof(updated_param)) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%s number is too large '%s'", warn, param);
-		return false;
-	}
-
 	/* Make sure we don't have too many decimal places */
 	dp = strchr(param, '.');
 	num_dp = dp ? param_len - (dp - param) - 1 : 0;
@@ -591,8 +586,8 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		num_dp = shift;
 	}
 
-	/* The digits plus the trailing 0s added below must fit in updated_param */
-	if ((dp ? (size_t)(dp - param) + num_dp : param_len) + (shift - num_dp) >= sizeof(updated_param)) {
+	/* The integer part plus shift digits must fit in updated_param */
+	if ((dp ? (size_t)(dp - param) : param_len) + shift >= sizeof(updated_param)) {
 		report_config_error(CONFIG_INVALID_NUMBER, "%s number is too large '%s'", warn, param);
 		return false;
 	}
@@ -605,14 +600,13 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		p = stpcpy(updated_param, param);
 
 	/* Add any necessary trailing 0s */
-	num_dp = shift - num_dp;
-	for (i = 0; i < num_dp; i++)
+	for (i = num_dp; i < shift; i++)
 		*p++ = '0';
 	*p = '\0';
 
 	errno = 0;
 	val = strtoull(updated_param, &endptr, 10);
-	if (round_up)
+	if (round_up && val < ULLONG_MAX)
 		val++;
 	*res = (unsigned long)val;
 
