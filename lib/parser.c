@@ -607,7 +607,7 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 
 	errno = 0;
 	val = strtoull(updated_param, &endptr, 10);
-	if (round_up)
+	if (round_up && val < ULLONG_MAX)
 		val++;
 	*res = (unsigned long)val;
 
