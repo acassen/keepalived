@@ -591,6 +591,12 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		num_dp = shift;
 	}
 
+	/* The digits plus the trailing 0s added below must fit in updated_param */
+	if ((dp ? (size_t)(dp - param) + num_dp : param_len) + (shift - num_dp) >= sizeof(updated_param)) {
+		report_config_error(CONFIG_INVALID_NUMBER, "%s number is too large '%s'", warn, param);
+		return false;
+	}
+
 	if (dp) {
 		p = stpncpy(updated_param, param, dp - param);
 		p = stpncpy(p, dp + 1, num_dp);
