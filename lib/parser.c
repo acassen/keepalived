@@ -572,8 +572,8 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		warn = "WARNING - ";
 #endif
 
-	if (param[0] == '-') {
-		report_config_error(CONFIG_INVALID_NUMBER, "%snegative number '%s'", warn, param);
+	if (!isdigit(param[0])) {
+		report_config_error(CONFIG_INVALID_NUMBER, "%sparameter is %s number '%s'", warn, param[0] == '-' ? "a negative" : "not a", param);
 		return false;
 	}
 
