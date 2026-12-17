@@ -552,9 +552,10 @@ read_unsigned64_func(const char *number, int base, uint64_t *res, uint64_t min_v
  * return 3312, as micro-seconds, specify a shift value of 3 (i.e. 10^3 = 1000). The min_val and max_val are in the units of the returned value.
  */
 static bool
-read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned long min_val, unsigned long max_val, unsigned shift, bool ignore_error)
+read_decimal_unsigned_long_func(const char *param_str, unsigned long *res, unsigned long min_val, unsigned long max_val, unsigned shift, bool ignore_error)
 {
-	size_t param_len = strlen(param);
+	const char *param;
+	size_t param_len;
 	char updated_param[CHRS_PER_WORD(unsigned long) + 1];
 	const char *dp;
 	unsigned num_dp;
@@ -572,8 +573,18 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		warn = "WARNING - ";
 #endif
 
-	if (param[0] == '-') {
-		report_config_error(CONFIG_INVALID_NUMBER, "%snegative number '%s'", warn, param);
+	/* Skip leading white space (this can occur if the parameter is enclosed in "").
+	 * Note: if the parameter was enclosed in "", there may be trailing white space;
+	 * this may cause the check of the length vs the size of updated_param to fail,
+	 * but that really is the user's problem. */
+	param = param_str;
+	while (isspace(*param))
+		param++;
+	param_len = strlen(param);
+
+	/* strtoull accepts -ve numbers, but adds (ULLONG_MAX + 1) to the value */
+	if (!isdigit(param[0])) {
+		report_config_error(CONFIG_INVALID_NUMBER, "parameter is %s number '%s'", param[0] == '-' ? "a negative" : "not a", param_str);
 		return false;
 	}
 
@@ -581,14 +592,14 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 	dp = strchr(param, '.');
 	num_dp = dp ? param_len - (dp - param) - 1 : 0;
 	if (num_dp > shift) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%snumber '%s' has too many decimal places", warn, param);
+		report_config_error(CONFIG_INVALID_NUMBER, "%snumber '%s' has too many decimal places", warn, param_str);
 		round_up = dp[shift + 1] >= '5';
 		num_dp = shift;
 	}
 
 	/* The integer part plus shift digits must fit in updated_param */
 	if ((dp ? (size_t)(dp - param) : param_len) + shift >= sizeof(updated_param)) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%s number is too large '%s'", warn, param);
+		report_config_error(CONFIG_INVALID_NUMBER, "number is too large '%s'", param_str);
 		return false;
 	}
 
@@ -604,6 +615,12 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		*p++ = '0';
 	*p = '\0';
 
+	/* strtoul etc are difficult to use properly.
+	 * If a valid number is seen, endptr > updated_param.
+	 * If the whole string is valid, *endptr == '\0' AND endptr > updated_param.
+	 * Setting errno = 0 before call, check it is still 0 after call.
+	 * It accepts negative numbers.
+	 */
 	errno = 0;
 	val = strtoull(updated_param, &endptr, 10);
 	if (round_up && val < ULLONG_MAX)
@@ -614,13 +631,13 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 	sav_errno = errno;
 
 	if (!valid_number)
-		report_config_error(CONFIG_INVALID_NUMBER, "%sinvalid number '%s'", warn, param);
+		report_config_error(CONFIG_INVALID_NUMBER, "%sinvalid number '%s'", warn, param_str);
 	else if (sav_errno == ERANGE
 #if ULLONG_MAX > ULONG_MAX
 				     || val > ULONG_MAX
 #endif
 							) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%snumber '%s' outside unsigned decimal range", warn, param);
+		report_config_error(CONFIG_INVALID_NUMBER, "number '%s' outside unsigned decimal range", param_str);
 		return false;
 	} else if (val < min_val || val > max_val) {
 		unsigned long dp_val = 1;
@@ -628,7 +645,7 @@ read_decimal_unsigned_long_func(const char *param, unsigned long *res, unsigned 
 		for (d = 0; d < shift; d++)
 			dp_val *= 10;
 		report_config_error(CONFIG_INVALID_NUMBER, "%snumber '%s' outside range [%lu.%*.*lu, %lu.%*.*lu]",
-			warn, param, min_val / dp_val, (int)shift, (int)shift, min_val % dp_val, max_val / dp_val, (int)shift, (int)shift, max_val % dp_val);
+			warn, param_str, min_val / dp_val, (int)shift, (int)shift, min_val % dp_val, max_val / dp_val, (int)shift, (int)shift, max_val % dp_val);
 	} else
 		return true;
 
