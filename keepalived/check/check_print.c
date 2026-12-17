@@ -45,5 +45,5 @@ check_print_data(void)
 
 	dump_data_check(fp);
 
-	fclose(fp);
+	close_dump_file(fp);
 }

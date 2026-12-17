@@ -524,6 +524,10 @@ free_global_data(data_t **datap)
 	*datap = NULL;
 }
 
+/* The dump file being written, between open_dump_file() and close_dump_file() */
+static char *dump_tmp_file_name;
+static const char *dump_file_name;
+
 FILE * __attribute__((malloc))
 open_dump_file(const char *default_file_name)
 {
@@ -572,15 +576,26 @@ open_dump_file(const char *default_file_name)
 				global_data->data_use_instance && global_data->instance_name ? global_data->instance_name : "",
 				dot);
 
-	fp = fopen_safe(full_file_name, "we");
+	/* Write to a temporary file that close_dump_file() renames into place,
+	 * so that anything reading the dump file never sees it half written. */
+	fp = fopen_safe_atomic(full_file_name, &dump_tmp_file_name);
 
-	if (!fp)
+	if (!fp) {
 		log_message(LOG_INFO, "Can't open dump file %s (%d: %s)",
 			full_file_name, errno, strerror(errno));
-
-	FREE_CONST(full_file_name);
+		FREE_CONST(full_file_name);
+	} else
+		dump_file_name = full_file_name;
 
 	return fp;
+}
+
+void
+close_dump_file(FILE *fp)
+{
+	fclose_safe_atomic(fp, dump_tmp_file_name, dump_file_name);
+	dump_tmp_file_name = NULL;
+	FREE_CONST(dump_file_name);
 }
 
 static void 
