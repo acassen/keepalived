@@ -584,7 +584,7 @@ read_decimal_unsigned_long_func(const char *param_str, unsigned long *res, unsig
 
 	/* strtoull accepts -ve numbers, but adds (ULLONG_MAX + 1) to the value */
 	if (!isdigit(param[0])) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%sparameter is %s number '%s'", warn, param[0] == '-' ? "a negative" : "not a", param_str);
+		report_config_error(CONFIG_INVALID_NUMBER, "parameter is %s number '%s'", param[0] == '-' ? "a negative" : "not a", param_str);
 		return false;
 	}
 
@@ -599,7 +599,7 @@ read_decimal_unsigned_long_func(const char *param_str, unsigned long *res, unsig
 
 	/* The integer part plus shift digits must fit in updated_param */
 	if ((dp ? (size_t)(dp - param) : param_len) + shift >= sizeof(updated_param)) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%s number is too large '%s'", warn, param_str);
+		report_config_error(CONFIG_INVALID_NUMBER, "number is too large '%s'", param_str);
 		return false;
 	}
 
@@ -637,7 +637,7 @@ read_decimal_unsigned_long_func(const char *param_str, unsigned long *res, unsig
 				     || val > ULONG_MAX
 #endif
 							) {
-		report_config_error(CONFIG_INVALID_NUMBER, "%snumber '%s' outside unsigned decimal range", warn, param_str);
+		report_config_error(CONFIG_INVALID_NUMBER, "number '%s' outside unsigned decimal range", param_str);
 		return false;
 	} else if (val < min_val || val > max_val) {
 		unsigned long dp_val = 1;
