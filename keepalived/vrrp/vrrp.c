@@ -1716,6 +1716,7 @@ void
 vrrp_send_adv(vrrp_t * vrrp, uint8_t prio)
 {
 	unicast_peer_t *peer;
+	bool sent = false;
 
 	if (!vrrp->sockets || vrrp->sockets->fd_out == -1)
 		return;
@@ -1750,24 +1751,33 @@ vrrp_send_adv(vrrp_t * vrrp, uint8_t prio)
 
 	/* Send the packet, but don't log an error if it is a prio 0 message
 	 * and the interface is down. */
-	vrrp->last_advert_sent = time_now;
 	if (!__test_bit(VRRP_FLAG_UNICAST, &vrrp->flags)) {
 // What if mcast_src_ip is configured?
-		if (vrrp_send_pkt(vrrp, NULL) == -1 &&
-		    (prio != VRRP_PRIO_STOP || errno != ENETUNREACH || (vrrp->ifp && IF_FLAGS_UP(vrrp->ifp))))
+		if (vrrp_send_pkt(vrrp, NULL) != -1)
+			sent = true;
+		else if (prio != VRRP_PRIO_STOP || errno != ENETUNREACH || (vrrp->ifp && IF_FLAGS_UP(vrrp->ifp)))
 			log_message(LOG_INFO, "(%s): send advert error %d (%m)", vrrp->iname, errno);
 	} else {
 		list_for_each_entry(peer, &vrrp->unicast_peer, e_list) {
 			if (vrrp->family == AF_INET)
 				vrrp_update_pkt(vrrp, prio, &peer->address);
-			if (vrrp_send_pkt(vrrp, peer) == -1 &&
-			    (prio != VRRP_PRIO_STOP || errno != ENETUNREACH || (vrrp->ifp && IF_FLAGS_UP(vrrp->ifp))))
+			if (vrrp_send_pkt(vrrp, peer) != -1)
+				sent = true;
+			else if (prio != VRRP_PRIO_STOP || errno != ENETUNREACH || (vrrp->ifp && IF_FLAGS_UP(vrrp->ifp)))
 				log_message(LOG_INFO, "(%s) Cant send advert to %s (%m)"
 						    , vrrp->iname, inet_sockaddrtos(&peer->address));
 		}
 	}
 
-	++vrrp->stats->advert_sent;
+	/* Only record an advert as sent if it actually left the socket (to at
+	 * least one peer when unicasting). last_advert_sent is used by
+	 * vrrp_thread_timeout_handler() to decide whether the other routers
+	 * will have already taken over as master, so it must not be advanced
+	 * by an advert they never received. */
+	if (sent) {
+		vrrp->last_advert_sent = time_now;
+		++vrrp->stats->advert_sent;
+	}
 }
 
 /* Gratuitous ARP on each VIP */
