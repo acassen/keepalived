@@ -530,6 +530,9 @@ table_add_parse(uint16_t family, const char *table)
 	}
 
 	nftnl_table_set_u32(t, NFTNL_TABLE_FAMILY, family);
+#if HAVE_DECL_NFT_TABLE_F_OWNER
+	nftnl_table_set_u32(t, NFTNL_TABLE_FLAGS, NFT_TABLE_F_OWNER);
+#endif
 	nftnl_table_set_str(t, NFTNL_TABLE_NAME, table);
 
 	return t;
