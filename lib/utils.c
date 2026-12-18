@@ -1244,6 +1244,91 @@ fopen_safe(const char *path, const char *mode)
 	return file;
 }
 
+/* fopen_safe(path, "w") renames its temporary file to path as soon as the file
+ * is created, so until the caller has finished writing, anyone reading path
+ * sees an empty or partial file. That is fine for log files that stay open,
+ * but not for snapshot files (keepalived.data, keepalived.stats) which
+ * monitoring tools read after sending a signal.
+ *
+ * fopen_safe_atomic() creates the temporary file in the same safe way, but
+ * leaves it under its temporary name; fclose_safe_atomic() then closes it and
+ * renames it to path only if everything was written successfully, so readers
+ * see either the previous complete file or the new complete file. */
+FILE * __attribute__((malloc))
+fopen_safe_atomic(const char *path, char **tmp_path)
+{
+	int fd;
+	FILE *file;
+	int sav_errno;
+	char file_tmp_name[PATH_MAX];
+	char *p;
+
+	*tmp_path = NULL;
+
+	p = stpcpy_safe(file_tmp_name, path);
+	if (p + 6 >= file_tmp_name + sizeof(file_tmp_name))
+		p = file_tmp_name + sizeof(file_tmp_name) - 6 - 1;
+	stpcpy(p, "XXXXXX");
+
+	fd = mkostemp(file_tmp_name, O_CLOEXEC);
+	if (fd == -1) {
+		sav_errno = errno;
+		log_message(LOG_INFO, "Unable to open '%s' - errno %d (%m)", path, errno);
+		errno = sav_errno;
+		return NULL;
+	}
+
+	/* Set file mode, default rw------- */
+	if (fchmod(fd, (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH) & ~umask_val)) {
+		sav_errno = errno;
+		log_message(LOG_INFO, "Unable to change file permission of %s - errno %d (%m)", path, errno);
+		close(fd);
+		unlink(file_tmp_name);
+		errno = sav_errno;
+		return NULL;
+	}
+
+	file = fdopen(fd, "w");
+	if (!file) {
+		sav_errno = errno;
+		log_message(LOG_INFO, "fdopen(\"%s\") failed - errno %d (%m)", path, errno);
+		close(fd);
+		unlink(file_tmp_name);
+		errno = sav_errno;
+		return NULL;
+	}
+
+	*tmp_path = STRDUP(file_tmp_name);
+
+	return file;
+}
+
+/* Returns true if path now holds the complete new contents. On any write
+ * error the temporary file is removed and path is left as it was. */
+bool
+fclose_safe_atomic(FILE *file, char *tmp_path, const char *path)
+{
+	bool ok;
+
+	ok = !ferror(file);
+	if (fclose(file))
+		ok = false;
+
+	if (!ok)
+		log_message(LOG_INFO, "Error writing %s - errno %d (%m)", path, errno);
+	else if (rename(tmp_path, path)) {
+		log_message(LOG_INFO, "Failed to rename %s to %s - errno %d (%m)", tmp_path, path, errno);
+		ok = false;
+	}
+
+	if (!ok)
+		unlink(tmp_path);
+
+	FREE(tmp_path);
+
+	return ok;
+}
+
 void
 set_std_fd(bool force)
 {

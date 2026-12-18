@@ -902,7 +902,7 @@ print_parent_data(__attribute__((unused)) thread_ref_t thread)
 
 	dump_global_data(fp, global_data);
 
-	fclose(fp);
+	close_dump_file(fp);
 }
 
 void

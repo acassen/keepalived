@@ -49,7 +49,7 @@ vrrp_print_data(void)
 
 	dump_data_vrrp(fp);
 
-	fclose(fp);
+	close_dump_file(fp);
 }
 
 void
@@ -58,10 +58,13 @@ vrrp_print_stats(bool clear_stats)
 	FILE *file;
 	vrrp_t *vrrp;
 	const char *stats_file;
+	char *tmp_file;
 
 	stats_file = make_tmp_filename("keepalived.stats");
 
-	file = fopen_safe(stats_file, "we");
+	/* Write to a temporary file and rename it into place when complete, so
+	 * that a reader never sees an empty or partially written stats file. */
+	file = fopen_safe_atomic(stats_file, &tmp_file);
 
 	if (!file) {
 		log_message(LOG_INFO, "Can't open %s (%d: %s)",
@@ -69,8 +72,6 @@ vrrp_print_stats(bool clear_stats)
 		FREE_CONST(stats_file);
 		return;
 	}
-
-	FREE_CONST(stats_file);
 
 	list_for_each_entry(vrrp, &vrrp_data->vrrp, e_list) {
 		fprintf(file, "VRRP Instance: %s\n", vrrp->iname);
@@ -111,5 +112,7 @@ vrrp_print_stats(bool clear_stats)
 		if (clear_stats)
 			memset(vrrp->stats, 0, sizeof(*vrrp->stats));
 	}
-	fclose(file);
+
+	fclose_safe_atomic(file, tmp_file, stats_file);
+	FREE_CONST(stats_file);
 }

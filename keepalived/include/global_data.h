@@ -321,6 +321,7 @@ extern data_t *alloc_global_data(void);
 extern void init_global_data(data_t *, data_t *, bool);
 extern void free_global_data(data_t **);
 extern FILE *open_dump_file(const char *) __attribute__((malloc));
+extern void close_dump_file(FILE *);
 extern void dump_global_data(FILE *, data_t *);
 
 #endif

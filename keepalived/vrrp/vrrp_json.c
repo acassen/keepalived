@@ -364,35 +364,24 @@ vrrp_json_dump(FILE *fp)
 void
 vrrp_print_json(void)
 {
-	int fd;
 	FILE *fp;
 	const char *filename;
-	char file_tmp_name[PATH_MAX];
-	char *p;
+	char *tmp_file;
 
 	if (list_empty(&vrrp_data->vrrp))
 		return;
 
 	filename = make_tmp_filename("keepalived.json");
 
-	/* write to a temporary file and rename it afterwards to avoid dealing with filesystem locks */
-	p = stpcpy_safe(file_tmp_name, filename);
-	if (p > file_tmp_name + sizeof(file_tmp_name) - 6 - 1)
-		p = file_tmp_name + sizeof(file_tmp_name) - 6 - 1;
-	stpcpy(p, "XXXXXX");
-
-	fd = mkostemp(file_tmp_name, O_CLOEXEC);
-	if (fd == -1)
-		log_message(LOG_INFO, "Unable to create temporary json file '%s' - errno %d (%m)", file_tmp_name, errno);
+	/* Write to a temporary file and rename it into place only once it is
+	 * complete, so readers never see a partial file. On any error the
+	 * temporary file is removed and the previous JSON file is kept. */
+	fp = fopen_safe_atomic(filename, &tmp_file);
+	if (!fp)
+		log_message(LOG_INFO, "Can't create %s (%d: %m)", filename, errno);
 	else {
-		fp = fdopen(fd, "w+e");
-		if (fp) {
-			vrrp_json_dump(fp);
-			fclose(fp);
-			if (rename(file_tmp_name, filename))
-				log_message(LOG_INFO, "Failed to rename %s to %s - errno %d (%m)", file_tmp_name, filename, errno);
-		} else
-			log_message(LOG_INFO, "Can't create %s (%d: %m)", filename, errno);
+		vrrp_json_dump(fp);
+		fclose_safe_atomic(fp, tmp_file, filename);
 	}
 
 	FREE_CONST(filename);

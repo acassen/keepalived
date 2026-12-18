@@ -306,7 +306,7 @@ bfd_print_data(void)
 
 	dump_bfd_data(fp, bfd_data);
 
-	fclose(fp);
+	close_dump_file(fp);
 }
 
 void

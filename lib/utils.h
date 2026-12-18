@@ -314,6 +314,8 @@ extern bool string_equal(const char *, const char *) __attribute__ ((pure));
 extern int integer_to_string(const int, char *, size_t);
 extern char *ctime_us_r(const timeval_t *, char *);
 extern FILE *fopen_safe(const char *, const char *) __attribute__((malloc));
+extern FILE *fopen_safe_atomic(const char *, char **) __attribute__((malloc));
+extern bool fclose_safe_atomic(FILE *, char *, const char *);
 extern void set_std_fd(bool);
 extern void close_std_fd(void);
 #if defined _WITH_VRRP_ || defined _WITH_BFD_
