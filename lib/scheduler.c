@@ -55,7 +55,9 @@
 #include "warnings.h"
 #include "process.h"
 #include "align.h"
+#ifdef _USE_SYSTEMD_NOTIFY_
 #include "systemd.h"
+#endif
 #include "decimal_chars.h"
 
 

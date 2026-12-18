@@ -30,7 +30,9 @@
 #include "config_notify.h"
 #include "logger.h"
 #include "scheduler.h"
+#ifdef _USE_SYSTEMD_NOTIFY_
 #include "systemd.h"
+#endif
 #include "main.h"
 #include "parser.h"
 #include "utils.h"
