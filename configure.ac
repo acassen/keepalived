@@ -705,7 +705,7 @@ AS_IF([test $GCC_LTO = yes],
 dnl -- ulibc/glibc differences
 AC_MSG_CHECKING([msghdr.msg_controllen is size_t])
 SAV_CFLAGS=$CFLAGS
-CFLAGS="$CFLAGS -Werror"
+CFLAGS="$CFLAGS -Werror -Wformat -Wformat-signedness"
 AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
   #include <sys/socket.h>
   #include <stdio.h>
