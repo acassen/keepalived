@@ -197,6 +197,7 @@ typedef struct _include_file {
 /* global vars */
 vector_t *keywords;
 const char *config_id;
+bool default_config_id;
 const char *WHITE_SPACE = WHITE_SPACE_STR;
 #ifdef _PARSER_DEBUG_
 bool do_parser_debug;
@@ -1038,6 +1039,19 @@ get_cwd(__attribute__((unused))const def_t *def)
 static const char * __attribute__((malloc))
 get_instance(__attribute__((unused))const def_t *def)
 {
+	return STRDUP(config_id);
+}
+
+static const char * __attribute__((malloc))
+get_config_id(__attribute__((unused))const def_t *def)
+{
+	/* Return what is specied by the -i command line option */
+	if (default_config_id) {
+		char *blank = MALLOC(1);
+		blank[0] = '\0';
+		return blank;
+	}
+
 	return STRDUP(config_id);
 }
 
@@ -2310,6 +2324,7 @@ set_std_definitions(void)
 
 	add_std_definition("_PWD", NULL, get_cwd, 0, 0, false);
 	add_std_definition("_INSTANCE", NULL, get_instance, 0, 0, false);
+	add_std_definition("_CONFIG_ID", NULL, get_config_id, 0, 0, false);
 	add_std_definition("_RANDOM", NULL, get_random, 0, 2, true);
 	add_std_definition("_ENV", NULL, get_env_var, 1, 1, false);
 	add_std_definition("_HASH", "#", NULL, 0, 0, false);
@@ -2920,8 +2935,13 @@ read_line(char *buf, size_t size)
 				if ((!config_id ||
 				     (size_t)(buf_start - (buf + ofs)) != config_id_len ||
 				     strncmp(buf + ofs, config_id, config_id_len)) != rev_cmp) {
-					buf[0] = '\0';
-					break;
+					/* Allow @ or @^ on their own. @ matches if any config_id
+					 * specified, @^ matches if no config_id. */
+					if ((buf[ofs] != ' ' && buf[ofs] != '\t') ||
+					    (rev_cmp != default_config_id)) {
+						buf[0] = '\0';
+						break;
+					}
 				}
 
 				/* Remove the @config_id from start of line */

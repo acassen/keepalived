@@ -92,6 +92,7 @@ typedef struct _keyword {
 /* global vars exported */
 extern vector_t *keywords;
 extern const char *config_id;
+extern bool default_config_id;
 extern const char *WHITE_SPACE;
 
 #ifdef _PARSER_DEBUG_

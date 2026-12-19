@@ -2379,6 +2379,7 @@ parse_cmdline(int argc, char **argv)
 		case 'i':
 			FREE_CONST_PTR(config_id);
 			config_id = STRDUP(optarg);
+			default_config_id = false;
 			break;
 		case 4:			/* --signum */
 			/* coverity[var_deref_model] */
@@ -2653,6 +2654,7 @@ keepalived_main(int argc, char **argv)
 		if (!config_id) {
 			end = strchrnul(uname_buf.nodename, '.');
 			config_id = STRNDUP(uname_buf.nodename, (size_t)(end - uname_buf.nodename));
+			default_config_id = true;
 		}
 	}
 
