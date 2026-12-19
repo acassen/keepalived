@@ -1042,6 +1042,19 @@ get_instance(__attribute__((unused))const def_t *def)
 	return STRDUP(config_id);
 }
 
+static const char * __attribute__((malloc))
+get_config_id(__attribute__((unused))const def_t *def)
+{
+	/* Return what is specied by the -i command line option */
+	if (default_config_id) {
+		char *blank = MALLOC(1);
+		blank[0] = '\0';
+		return blank;
+	}
+
+	return STRDUP(config_id);
+}
+
 static const char *
 get_random(const def_t *def)
 {
@@ -2311,6 +2324,7 @@ set_std_definitions(void)
 
 	add_std_definition("_PWD", NULL, get_cwd, 0, 0, false);
 	add_std_definition("_INSTANCE", NULL, get_instance, 0, 0, false);
+	add_std_definition("_CONFIG_ID", NULL, get_config_id, 0, 0, false);
 	add_std_definition("_RANDOM", NULL, get_random, 0, 2, true);
 	add_std_definition("_ENV", NULL, get_env_var, 1, 1, false);
 	add_std_definition("_HASH", "#", NULL, 0, 0, false);
