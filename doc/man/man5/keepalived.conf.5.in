@@ -3042,6 +3042,8 @@ The following definitions are pre-defined:
 .br
 \fB${_INSTANCE} : \fRThe instance name (as defined by the -i option, defaults to hostname).
 .br
+\fB${_CONFIG_ID} : \fRThe config id (as defined by the -i option).
+.br
 \fB${_RANDOM [MIN [MAX]]} : \fRThis is replaced by a random integer in the range [MIN, MAX],
 where MIN and MAX are optional non-negative integers. Defaults are MIN=0 and MAX=32767.
 .br
