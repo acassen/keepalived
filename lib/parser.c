@@ -197,6 +197,7 @@ typedef struct _include_file {
 /* global vars */
 vector_t *keywords;
 const char *config_id;
+bool default_config_id;
 const char *WHITE_SPACE = WHITE_SPACE_STR;
 #ifdef _PARSER_DEBUG_
 bool do_parser_debug;
@@ -2920,8 +2921,13 @@ read_line(char *buf, size_t size)
 				if ((!config_id ||
 				     (size_t)(buf_start - (buf + ofs)) != config_id_len ||
 				     strncmp(buf + ofs, config_id, config_id_len)) != rev_cmp) {
-					buf[0] = '\0';
-					break;
+					/* Allow @ or @^ on their own. @ matches if any config_id
+					 * specified, @^ matches if no config_id. */
+					if ((buf[ofs] != ' ' && buf[ofs] != '\t') ||
+					    (rev_cmp != default_config_id)) {
+						buf[0] = '\0';
+						break;
+					}
 				}
 
 				/* Remove the @config_id from start of line */

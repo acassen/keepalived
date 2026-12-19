@@ -2845,10 +2845,13 @@ uname, and can be overridden with the -i or --config-id command line option.
 Any configuration line starting with '@' is a conditional configuration line.
 The word immediately following (i.e. without any space) the '@' character
 is compared against the config-id, and if they don't match, the configuration
-line is ignored.
+line is ignored. If '@' is specified followed immediately by white space,
+it matches if any config-id has been specified.
 .PP
 Alternatively, '@^' is a negative comparison, so if the word immediately
 following does NOT match the config-id, the configuration line IS included.
+If '@^' is specified followed immediately by white space, it matches only
+if no config-id has been specified.
 .PP
 The purpose of this is to allow a single configuration file to be used for
 multiple systems, where the only differences are likely to be the router_id,
