@@ -38,6 +38,7 @@ extern vrrp_t *vrrp_get_instance(char *) __attribute__ ((pure));
 extern bool vrrp_sync_set_group(vrrp_sgroup_t *);
 extern bool vrrp_sync_can_goto_master(vrrp_t *);
 extern void vrrp_sync_backup(vrrp_t *);
+extern void vrrp_sync_before_master_thread(thread_ref_t);
 extern void vrrp_sync_master(vrrp_t *);
 extern void vrrp_sync_fault(vrrp_t *);
 

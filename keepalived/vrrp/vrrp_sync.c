@@ -74,6 +74,11 @@ vrrp_sync_set_group(vrrp_sgroup_t *sgroup)
 		list_add_tail(&vrrp->s_list, &sgroup->vrrp_instances);
 		vrrp->sync = sgroup;
 
+		if (vrrp->notify_before_master) {
+			report_config_error(CONFIG_GENERAL_ERROR, "(%s) notify_script_before_master must be set on sync group %s - ignoring", vrrp->iname, sgroup->gname);
+			vrrp->notify_before_master = 0;
+		}
+
 		/* set eventual sync group state. Unless all members are master and address owner,
 		 * then we must be backup */
 		if (sgroup->state == VRRP_STATE_MAST && vrrp->wantstate == VRRP_STATE_BACK)
@@ -89,6 +94,10 @@ vrrp_sync_set_group(vrrp_sgroup_t *sgroup)
 	/* The iname vector is only used for us to set up the sync groups, so delete it */
 	free_strvec(sgroup->iname);
 	sgroup->iname = NULL;
+
+	/* A group of address owners starts as master, so there is nothing to wait for then */
+	if (sgroup->notify_before_master && sgroup->state == VRRP_STATE_MAST)
+		report_config_error(CONFIG_GENERAL_ERROR, "Sync group %s: notify_script_before_master has no effect at startup, all members are address owners with state MASTER", sgroup->gname);
 
 	if (group_member_down)
 		sgroup->state = VRRP_STATE_FAULT;
@@ -143,8 +152,10 @@ vrrp_sync_backup(vrrp_t *vrrp)
 	vrrp_sgroup_t *sgroup = vrrp->sync;
 	vrrp_t *isync;
 
-	if (GROUP_STATE(sgroup) == VRRP_STATE_BACK)
+	if (GROUP_STATE(sgroup) == VRRP_STATE_BACK && !sgroup->before_master_running)
 		return;
+
+	sgroup->before_master_stale = sgroup->before_master_running;
 
 	log_message(LOG_INFO, "VRRP_Group(%s) Syncing instances to BACKUP state"
 			    , GROUP_NAME(sgroup));
@@ -170,13 +181,47 @@ vrrp_sync_backup(vrrp_t *vrrp)
 	send_group_notifies(sgroup);
 }
 
+/* The members add their VIPs, if they were waiting for the notify_master
+ * script of the group, and then the group is master */
+static void
+vrrp_sync_master_complete(vrrp_sgroup_t *sgroup)
+{
+	vrrp_t *vrrp;
+
+	list_for_each_entry(vrrp, &sgroup->vrrp_instances, s_list) {
+		if (vrrp->state == VRRP_STATE_MAST && !VRRP_VIP_ISSET(vrrp))
+			vrrp_state_become_master(vrrp);
+	}
+
+	sgroup->state = VRRP_STATE_MAST;
+	send_group_notifies(sgroup);
+}
+
+/* notify_script_before_master: the notify_master script has completed or timed out */
+void
+vrrp_sync_before_master_thread(thread_ref_t thread)
+{
+	vrrp_sgroup_t *sgroup = THREAD_ARG(thread);
+
+	if (thread->type == THREAD_CHILD_TIMEOUT)
+		log_message(LOG_INFO, "VRRP_Group(%s) notify_master script timed out", sgroup->gname);
+
+	/* If the group left master meanwhile, the script is run again for the next transition */
+	if (sgroup->before_master_stale)
+		sgroup->before_master_stale = false;
+	else if (sgroup->state != VRRP_STATE_STOP)
+		vrrp_sync_master_complete(sgroup);
+
+	sgroup->before_master_running = false;
+}
+
 void
 vrrp_sync_master(vrrp_t *vrrp)
 {
 	vrrp_sgroup_t *sgroup = vrrp->sync;
 	vrrp_t *isync;
 
-	if (GROUP_STATE(sgroup) == VRRP_STATE_MAST)
+	if (GROUP_STATE(sgroup) == VRRP_STATE_MAST || sgroup->before_master_running)
 		return;
 	if (!vrrp_sync_can_goto_master(vrrp))
 		return;
@@ -204,8 +249,16 @@ vrrp_sync_master(vrrp_t *vrrp)
 		}
 	}
 
-	sgroup->state = VRRP_STATE_MAST;
-	send_group_notifies(sgroup);
+	/* notify_script_before_master: the VIPs are added, and the group becomes
+	 * master, once the notify_master script has completed */
+	if (sgroup->notify_before_master && sgroup->script_master &&
+	    !system_call_script(master, vrrp_sync_before_master_thread, sgroup,
+				sgroup->notify_before_master, sgroup->script_master)) {
+		sgroup->before_master_running = true;
+		return;
+	}
+
+	vrrp_sync_master_complete(sgroup);
 }
 
 void
@@ -214,8 +267,10 @@ vrrp_sync_fault(vrrp_t *vrrp)
 	vrrp_sgroup_t *sgroup = vrrp->sync;
 	vrrp_t *isync;
 
-	if (GROUP_STATE(sgroup) == VRRP_STATE_FAULT)
+	if (GROUP_STATE(sgroup) == VRRP_STATE_FAULT && !sgroup->before_master_running)
 		return;
+
+	sgroup->before_master_stale = sgroup->before_master_running;
 
 	log_message(LOG_INFO, "VRRP_Group(%s) Syncing instances to FAULT state"
 			    , GROUP_NAME(sgroup));

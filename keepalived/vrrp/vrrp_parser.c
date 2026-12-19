@@ -316,6 +316,9 @@ vrrp_sync_group_end_handler(void)
 		return;
 	}
 
+	if (current_vsyncg->notify_before_master && !current_vsyncg->script_master)
+		report_config_error(CONFIG_GENERAL_ERROR, "Sync group %s: notify_script_before_master has no effect without notify_master", current_vsyncg->gname);
+
 	list_add_tail(&current_vsyncg->e_list, &vrrp_data->vrrp_sync_group);
 }
 
@@ -334,6 +337,22 @@ vrrp_gnotify_backup_handler(const vector_t *strvec)
 	}
 	current_vsyncg->script_backup = set_vrrp_notify_script(strvec, 0);
 	current_vsyncg->notify_exec = true;
+}
+/* notify_script_before_master [TIMEOUT] - TIMEOUT in seconds, default 1 */
+static unsigned long
+read_notify_before_master(const vector_t *strvec, const char *name)
+{
+	unsigned long timeout = TIMER_HZ;
+
+	if (vector_size(strvec) > 1 && !read_timer(strvec, 1, &timeout, 1, 0, true))
+		report_config_error(CONFIG_GENERAL_ERROR, "(%s) notify_script_before_master timeout '%s' invalid - using 1 second", name, strvec_slot(strvec, 1));
+
+	return timeout;
+}
+static void
+vrrp_gnotify_script_before_master_handler(const vector_t *strvec)
+{
+	current_vsyncg->notify_before_master = read_notify_before_master(strvec, current_vsyncg->gname);
 }
 static void
 vrrp_gnotify_master_handler(const vector_t *strvec)
@@ -469,6 +488,9 @@ vrrp_end_handler(void)
 		}
 	}
 #endif
+
+	if (current_vrrp->notify_before_master && !current_vrrp->script_master)
+		report_config_error(CONFIG_GENERAL_ERROR, "(%s) notify_script_before_master has no effect without notify_master", current_vrrp->iname);
 
 	if (list_empty(&current_vrrp->unicast_peer) && current_vrrp->ttl != -1) {
 		report_config_error(CONFIG_GENERAL_ERROR, "(%s): Cannot use unicast_ttl without unicast peers - resetting", current_vrrp->iname);
@@ -1182,6 +1204,11 @@ vrrp_notify_stop_handler(const vector_t *strvec)
 	}
 	current_vrrp->script_stop = set_vrrp_notify_script(strvec, 0);
 	current_vrrp->notify_exec = true;
+}
+static void
+vrrp_notify_script_before_master_handler(const vector_t *strvec)
+{
+	current_vrrp->notify_before_master = read_notify_before_master(strvec, current_vrrp->iname);
 }
 static void
 vrrp_notify_deleted_handler(const vector_t *strvec)
@@ -2304,6 +2331,7 @@ init_vrrp_keywords(bool active)
 #endif
 	install_keyword_quoted("notify_backup", &vrrp_gnotify_backup_handler);
 	install_keyword_quoted("notify_master", &vrrp_gnotify_master_handler);
+	install_keyword("notify_script_before_master", &vrrp_gnotify_script_before_master_handler);
 	install_keyword_quoted("notify_fault", &vrrp_gnotify_fault_handler);
 	install_keyword_quoted("notify_stop", &vrrp_gnotify_stop_handler);
 	install_keyword_quoted("notify", &vrrp_gnotify_handler);
@@ -2390,6 +2418,7 @@ init_vrrp_keywords(bool active)
 	install_keyword("debug", &vrrp_debug_handler);
 	install_keyword_quoted("notify_backup", &vrrp_notify_backup_handler);
 	install_keyword_quoted("notify_master", &vrrp_notify_master_handler);
+	install_keyword("notify_script_before_master", &vrrp_notify_script_before_master_handler);
 	install_keyword_quoted("notify_fault", &vrrp_notify_fault_handler);
 	install_keyword_quoted("notify_stop", &vrrp_notify_stop_handler);
 	install_keyword_quoted("notify_deleted", &vrrp_notify_deleted_handler);

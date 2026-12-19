@@ -204,6 +204,9 @@ typedef struct _vrrp_sgroup {
 	notify_script_t		*script_fault;
 	notify_script_t		*script_stop;
 	notify_script_t		*script;
+	unsigned long		notify_before_master;	/* Run notify_master before adding the VIPs, with this timeout */
+	bool			before_master_running;	/* That run has not completed */
+	bool			before_master_stale;	/* We left master while it was running */
 	int			smtp_alert;
 	int			last_email_state;
 	int			notify_priority_changes;
@@ -427,6 +430,9 @@ typedef struct _vrrp_t {
 	int			last_email_state;
 	bool			notify_exec;
 	bool			notify_deleted;
+	unsigned long		notify_before_master;	/* Run notify_master before adding the VIPs, with this timeout */
+	bool			before_master_running;	/* That run has not completed */
+	bool			before_master_stale;	/* We left master while it was running */
 	notify_script_t		*script_backup;
 	notify_script_t		*script_master;
 	notify_script_t		*script_fault;
@@ -549,6 +555,7 @@ extern void vrrp_send_vmac_update(vrrp_t *);
 extern void add_vrrp_to_interface(vrrp_t *, interface_t *, int, bool, bool, track_t);
 extern void del_vrrp_from_interface(vrrp_t *, interface_t *);
 extern bool vrrp_state_master_rx(vrrp_t *, const vrrphdr_t *, const char *, ssize_t);
+extern void vrrp_state_become_master(vrrp_t *);
 extern void vrrp_state_master_tx(vrrp_t *);
 extern void vrrp_state_backup(vrrp_t *, const vrrphdr_t *, const char *, ssize_t);
 extern void vrrp_state_goto_master(vrrp_t *);

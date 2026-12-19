@@ -220,6 +220,8 @@ dump_sync_group(FILE *fp, const vrrp_sgroup_t *sgroup)
 	if (sgroup->sgroup_tracking_weight)
 		conf_write(fp, "   sync group tracking weight set");
 	conf_write(fp, "   Using smtp notification = %s", sgroup->smtp_alert ? "yes" : "no");
+	if (sgroup->notify_before_master)
+		conf_write(fp, "   Notify script before master, timeout = %g secs", sgroup->notify_before_master / TIMER_HZ_DOUBLE);
 	if (sgroup->notify_priority_changes != -1)
 		conf_write(fp, "   Notify priority changes = %s", sgroup->notify_priority_changes ? "yes" : "no");
 	if (!list_empty(&sgroup->track_ifp)) {
@@ -907,6 +909,8 @@ dump_vrrp(FILE *fp, const vrrp_t *vrrp)
 	conf_write(fp, "   Using smtp notification = %s", vrrp->smtp_alert ? "yes" : "no");
 
 	conf_write(fp, "   Notify deleted = %s", vrrp->notify_deleted ? "Deleted" : "Fault");
+	if (vrrp->notify_before_master)
+		conf_write(fp, "   Notify script before master, timeout = %g secs", vrrp->notify_before_master / TIMER_HZ_DOUBLE);
 
 	if (vrrp->script_backup)
 		dump_notify_script(fp, vrrp->script_backup, "Backup");
