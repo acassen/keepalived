@@ -1902,9 +1902,11 @@ vrrp_remove_delayed_arp(vrrp_t *vrrp)
 }
 
 /* becoming master */
-static void
+void
 vrrp_state_become_master(vrrp_t * vrrp)
 {
+	log_message(LOG_INFO, "(%s) Entering MASTER STATE", vrrp->iname);
+
 	++vrrp->stats->become_master;
 
 	/* If both us and another system claim to be the address owner then
@@ -2096,6 +2098,7 @@ vrrp_state_leave_master(vrrp_t * vrrp, bool advF)
 	vrrp_init_instance_sands(vrrp);
 	++vrrp->stats->release_master;
 	vrrp->last_transition = timer_now();
+	vrrp->before_master_stale = vrrp->before_master_running;
 
 	if (vrrp->rogue_timer_thread) {
 		thread_cancel(vrrp->rogue_timer_thread);
@@ -2328,6 +2331,45 @@ vrrp_rogue_timer_thread(thread_ref_t thread)
 	vrrp->rogue_timer_thread = NULL;
 }
 
+/* notify_script_before_master: the notify_master script has completed or timed out */
+static void
+vrrp_before_master_thread(thread_ref_t thread)
+{
+	vrrp_t *vrrp = THREAD_ARG(thread);
+
+	if (thread->type == THREAD_CHILD_TIMEOUT)
+		log_message(LOG_INFO, "(%s) notify_master script timed out", vrrp->iname);
+
+	/* If we left master meanwhile, the script is run again for the next transition */
+	if (vrrp->before_master_stale)
+		vrrp->before_master_stale = false;
+	else if (vrrp->state == VRRP_STATE_MAST && !VRRP_VIP_ISSET(vrrp))
+		vrrp_state_become_master(vrrp);
+
+	vrrp->before_master_running = false;
+}
+
+/* If notify_script_before_master is configured, the notify_master script must
+ * complete before the VIPs are added. We keep sending adverts meanwhile, so no
+ * lower priority router takes over. Returns true if the VIPs have to wait. */
+static bool
+vrrp_notify_before_master(vrrp_t *vrrp)
+{
+	vrrp_sgroup_t *sgroup = vrrp->sync;
+
+	/* The members of a sync group wait for the script of the group - see vrrp_sync_master() */
+	if (sgroup && sgroup->notify_before_master && sgroup->script_master)
+		return sgroup->state != VRRP_STATE_MAST;
+
+	if (!vrrp->before_master_running && vrrp->notify_before_master && vrrp->script_master) {
+		log_message(LOG_INFO, "(%s) Running notify_master before entering MASTER STATE", vrrp->iname);
+		vrrp->before_master_running = !system_call_script(master, vrrp_before_master_thread, vrrp,
+								  vrrp->notify_before_master, vrrp->script_master);
+	}
+
+	return vrrp->before_master_running;
+}
+
 /* MASTER state processing */
 void
 vrrp_state_master_tx(vrrp_t * vrrp)
@@ -2339,9 +2381,8 @@ vrrp_state_master_tx(vrrp_t * vrrp)
 	vrrp_send_adv(vrrp, vrrp->effective_priority);
 
 	if (!VRRP_VIP_ISSET(vrrp)) {
-		log_message(LOG_INFO, "(%s) Entering MASTER STATE"
-				    , vrrp->iname);
-		vrrp_state_become_master(vrrp);
+		if (!vrrp_notify_before_master(vrrp))
+			vrrp_state_become_master(vrrp);
 	} else if (vrrp->base_priority == VRRP_PRIO_OWNER) {
 		if (vrrp->rogue_counter && !--vrrp->rogue_counter) {
 			/* For an explanation of what is happening here, see
@@ -5256,6 +5297,10 @@ vrrp_complete_init(void)
 				if (vrrp->state == VRRP_STATE_FAULT || vrrp->num_script_init)
 					continue;
 
+				/* If the notify_master of its sync group was running ahead of the VIPs, the group starts again */
+				if (old_vrrp->sync && old_vrrp->sync->before_master_running)
+					continue;
+
 				vrrp->state = old_vrrp->state;
 				vrrp->wantstate = old_vrrp->state;
 			}
@@ -5690,5 +5735,7 @@ register_vrrp_fifo_addresses(void)
 {
 	register_thread_address("vrrp_notify_fifo_script_exit", vrrp_notify_fifo_script_exit);
 	register_thread_address("vrrp_rogue_timer_thread", vrrp_rogue_timer_thread);
+	register_thread_address("vrrp_before_master_thread", vrrp_before_master_thread);
+	register_thread_address("vrrp_sync_before_master_thread", vrrp_sync_before_master_thread);
 }
 #endif

@@ -1397,6 +1397,18 @@ vrrp_sync_group <STRING> {
     # to MASTER transition
     notify_master /path/to_master.sh [username [groupname]]
 
+    # Run the notify_master script before the VIPs are added. The VIPs,
+    # and all that follows them (routes, rules, gratuitous ARPs, the
+    # other notifies), wait until the script exits, or for TIMEOUT
+    # seconds (default 1) if it takes longer; it is not killed then.
+    # Adverts are sent meanwhile, so the VIPs are not reachable on any
+    # router while the script runs: keep it short. A reload kills the
+    # script, and it is run again. An example is conntrackd committing
+    # its external cache before a packet for a VIP can arrive.
+    # No effect at startup for a sync group whose members are all
+    # address owners with state MASTER.
+    notify_script_before_master [TIMEOUT]
+
     # to BACKUP transition
     notify_backup /path/to_backup.sh [username [groupname]]
 
@@ -2037,6 +2049,12 @@ vrrp_instance <STRING> {
 
     # notify scripts, alert as above
     notify_master <STRING>|<QUOTED-STRING> [username [groupname]]
+
+    # Run the notify_master script before the VIPs are added, as for
+    # vrrp_sync_group above. For a member of a sync group, set it on
+    # the sync group.
+    notify_script_before_master [TIMEOUT]
+
     notify_backup <STRING>|<QUOTED-STRING> [username [groupname]]
     notify_fault <STRING>|<QUOTED-STRING> [username [groupname]]
     # executed when stopping vrrp
