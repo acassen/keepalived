@@ -843,7 +843,8 @@ bfd_receive_packet(bfdpkt_t *pkt, int fd, char *buf, ssize_t bufsz)
 	unsigned int ttl = 0;
 	struct msghdr msg;
 	struct cmsghdr *cmsg = NULL;
-	char cbuf[CMSG_SPACE(max(sizeof(struct in6_pktinfo), sizeof(struct in_pktinfo)) + CMSG_SPACE(sizeof(ttl)))]
+	/* We need max_const otherwise gcc gives a -Wstack-protector warning */
+	char cbuf[CMSG_SPACE(max_const(sizeof(struct in6_pktinfo), sizeof(struct in_pktinfo)) + CMSG_SPACE(sizeof(ttl)))]
 	           __attribute__((aligned(__alignof__(struct cmsghdr))));
 	struct iovec iov[1];
 	const struct in6_pktinfo *pktinfo;

@@ -51,7 +51,10 @@
 #define	VERSION_STRING		PACKAGE_NAME " v" PACKAGE_VERSION " (" GIT_DATE ")"
 #define COPYRIGHT_STRING	"Copyright(C) 2001-" GIT_YEAR " Alexandre Cassen, <acassen@gmail.com>"
 
-#define max(a,b) ((a) >= (b) ? (a) : (b))
+#define min(a,b) ({ typeof (a) _a = (a); typeof (b) _b = (b); _a < _b ? _a : _b; })
+#define max(a,b) ({ typeof (a) _a = (a); typeof (b) _b = (b); _a > _b ? _a : _b; })
+#define max3(a,b,c) ({ typeof (a) _a3 = (a); typeof (b) _b3 = (b); typeof (c) _c3 = (c); _a3 > _b3 ? max(_a3, _c3) : max(_b3, _c3); })
+#define max_const(a,b) ((a) >= (b) ? (a) : (b))
 
 /* Evaluates to -1, 0 or 1 as appropriate.
  * Avoids a - b <= 0 producing "warning: assuming signed overflow does not occur when simplifying ‘X - Y <= 0’ to ‘X <= Y’ [-Wstrict-overflow]" */
