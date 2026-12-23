@@ -1280,7 +1280,7 @@ vrrp_garp_refresh_handler(const vector_t *strvec)
 {
 	unsigned refresh;
 
-	if (!read_unsigned_strvec(strvec, 1, &refresh, 0, UINT_MAX, true)) {
+	if (!read_unsigned_strvec(strvec, 1, &refresh, 0, UINT_MAX / TIMER_HZ, true)) {
 		report_config_error(CONFIG_GENERAL_ERROR, "(%s): Invalid garp_master_refresh '%s' - ignoring", current_vrrp->iname, strvec_slot(strvec, 1));
 		current_vrrp->garp_refresh.tv_sec = 0;
 	}
@@ -1399,7 +1399,7 @@ vrrp_garp_extra_if_handler(const vector_t *strvec)
 	for (index = 1; index < vector_size(strvec); index++) {
 		if (!strcmp(strvec_slot(strvec, index), "all"))
 			__set_bit(VRRP_FLAG_VMAC_GARP_ALL_IF, &current_vrrp->flags);
-		else if (!read_unsigned_strvec(strvec, index, &delay, 0, 86400, true)) {
+		else if (!read_unsigned_strvec(strvec, index, &delay, 0, min(86400U, UINT_MAX / TIMER_HZ), true)) {
 			report_config_error(CONFIG_GENERAL_ERROR, "(%s): %s '%s' invalid - ignoring", current_vrrp->iname, cmd_name, strvec_slot(strvec, index));
 			return;
 		}
