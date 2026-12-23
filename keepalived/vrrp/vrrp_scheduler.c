@@ -1046,7 +1046,7 @@ vrrp_dispatcher_read(sock_t *sock)
 
 		if (msghdr.msg_flags & MSG_CTRUNC) {
 			log_message(LOG_INFO, "recvmsg(%d), control message truncated from %zu to %" PRI_MSG_CONTROLLEN " bytes"
-					    , sock->fd_in, sizeof(control_buf), msghdr.msg_controllen);
+					    , sock->fd_in, sizeof(control_buf), (size_t)msghdr.msg_controllen);
 			msghdr.msg_controllen = 0;
 		}
 
@@ -1178,7 +1178,7 @@ vrrp_dispatcher_read(sock_t *sock)
 
 			if (!expected_cmsg)
 				log_message(LOG_INFO, "fd %d, unexpected control msg len %" PRI_MSG_CONTROLLEN ", level %d, type %d"
-						    , sock->fd_in, cmsg->cmsg_len
+						    , sock->fd_in, (size_t)cmsg->cmsg_len
 						    , cmsg->cmsg_level, cmsg->cmsg_type);
 		}
 
