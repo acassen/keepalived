@@ -283,8 +283,8 @@ send_instance_notifies(vrrp_t *vrrp)
 
 	vrrp->notifies_sent = true;
 
-	/* Launch the notify_* script */
-	if (script) {
+	/* Launch the notify_* script, unless it has just been run before becoming master */
+	if (script && !(vrrp->before_master_running && vrrp->state == VRRP_STATE_MAST)) {
 		if (vrrp->state == VRRP_STATE_STOP)
 			system_call_script(master, child_killed_thread, NULL, TIMER_HZ, script);
 		else
@@ -323,8 +323,8 @@ send_group_notifies(vrrp_sgroup_t *vgroup)
 	notify_script_t *script = get_gscript(vgroup, vgroup->state);
 	notify_script_t *gscript = get_ggscript(vgroup);
 
-	/* Launch the notify_* script */
-	if (script)
+	/* Launch the notify_* script, unless it has just been run before becoming master */
+	if (script && !(vgroup->before_master_running && vgroup->state == VRRP_STATE_MAST))
 		notify_exec(script);
 
 	/* Launch the generic notify script */
