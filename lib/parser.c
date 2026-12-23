@@ -1033,7 +1033,13 @@ get_cwd(__attribute__((unused))const def_t *def)
 
 	/* Since keepalived doesn't do a chroot(), we don't need to be concerned
 	 * about (unreachable) - see getcwd(3) man page. */
-	return getcwd(dir, PATH_MAX);
+	if (getcwd(dir, PATH_MAX))
+		return dir;
+
+	report_config_error(CONFIG_GENERAL_ERROR, "expansion of ${_PWD} failed - errno %d (%m)", errno);
+	FREE(dir);
+
+	return NULL;
 }
 
 static const char * __attribute__((malloc))
