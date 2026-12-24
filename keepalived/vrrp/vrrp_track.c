@@ -662,11 +662,13 @@ process_script_update_priority(int weight, int multiplier, vrrp_script_t *vscrip
 		if (script_ok != (multiplier == 1)) {
 			/* The instance needs to go down */
 			down_instance(vrrp, VRRP_FAULT_FL_TRACKER);
-		} else if (!vrrp->num_script_init &&
-			   vscript->init_state != SCRIPT_INIT_STATE_INIT_RELOAD &&
-			   (!vrrp->sync || !vrrp->sync->num_member_init)) {
+		} else if (vscript->init_state != SCRIPT_INIT_STATE_INIT_RELOAD &&
+			   (vscript->init_state != SCRIPT_INIT_STATE_INIT ||
+			    (!vrrp->num_script_init &&
+			     (!vrrp->sync || !vrrp->sync->num_member_init)))) {
 			/* The instance can come up
 			 * Set want_state = BACKUP/MASTER, and check i/fs and sync groups
+			 * Only the fault is cleared while other scripts are in init state
 			 */
 			try_up_instance(vrrp, instance_left_init, VRRP_FAULT_FL_TRACKER);
 		}
