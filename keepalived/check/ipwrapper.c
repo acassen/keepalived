@@ -246,6 +246,7 @@ clear_service_rs(virtual_server_t *vs, real_server_t *rs, bool stopping)
 {
 	smtp_rs rs_info = { .vs = vs };
 	bool sav_inhibit;
+	bool sav_alive;
 
 	if (rs->set || stopping)
 		log_message(LOG_INFO, "%s %sservice %s from VS %s",
@@ -257,13 +258,19 @@ clear_service_rs(virtual_server_t *vs, real_server_t *rs, bool stopping)
 	if (!rs->set)
 		return;
 
-	/* Force removal of real servers with inhibit_on_failure set */
+	/* Force removal of real servers with inhibit_on_failure set. If the
+	 * virtual server uses a virtual server group, the removal is skipped
+	 * for a real server that is not alive, but an inhibited one is still
+	 * configured in IPVS with weight 0. */
 	sav_inhibit = rs->inhibit;
+	sav_alive = rs->alive;
 	rs->inhibit = false;
+	SET_ALIVE(rs);
 
 	ipvs_cmd(LVS_CMD_DEL_DEST, vs, rs);
 
 	rs->inhibit = sav_inhibit;	/* Restore inhibit flag */
+	rs->alive = sav_alive;
 
 	if (!rs->alive)
 		return;
