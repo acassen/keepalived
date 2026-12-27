@@ -1928,7 +1928,8 @@ netlink_if_link_populate(interface_t *ifp, struct rtattr *tb[], struct ifinfomsg
 	ifp->base_ifp = ifp;
 	ifp->base_ifindex = 0;
 
-	ifp->group = *PTR_CAST(uint32_t, RTA_DATA(tb[IFLA_GROUP]));
+	if (tb[IFLA_GROUP])
+		ifp->group = *PTR_CAST(uint32_t, RTA_DATA(tb[IFLA_GROUP]));
 
 	if (tb[IFLA_LINKINFO]) {
 		if (linkinfo[IFLA_INFO_KIND]) {
