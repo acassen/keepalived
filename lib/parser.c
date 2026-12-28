@@ -244,6 +244,7 @@ static bool read_conf_copy;
 
 /* Parameter definitions */
 static LIST_HEAD_INITIALIZE(defs); /* def_t */
+static LIST_HEAD_INITIALIZE(old_defs); /* def_t - redefined multiline definitions */
 
 /* Forward declarations for recursion */
 static bool replace_param(char *, size_t, char const **);
@@ -2196,13 +2197,28 @@ free_def_list(list_head_t *l)
 		free_def(def);
 }
 
+/* read_line() may still be reading the lines of a multiline definition that is
+ * being redefined, so keep the old one until all the configuration is read. */
+static def_t *
+find_redefinition(const char *name, size_t len)
+{
+	def_t *def = find_definition(name, len, true);
+
+	if (!def || !def->multiline)
+		return def;
+
+	list_move_tail(&def->e_list, &old_defs);
+
+	return NULL;
+}
+
 static def_t*
 set_definition(const char *name, const char *value)
 {
 	def_t *def;
 	size_t name_len = strlen(name);
 
-	if ((def = find_definition(name, name_len, true))) {
+	if ((def = find_redefinition(name, name_len))) {
 		FREE_CONST(def->value);
 		def->fn = NULL;		/* Allow a standard definition to be overridden */
 	} else {
@@ -2254,7 +2270,7 @@ check_definition(const char *buf)
 	if (*p != '=')
 		return NULL;
 
-	if ((def = find_definition(&buf[1], def_name_len, true))) {
+	if ((def = find_redefinition(&buf[1], def_name_len))) {
 		FREE_CONST(def->value);
 		def->fn = NULL;		/* Allow a standard definition to be overridden */
 	}
@@ -2349,6 +2365,7 @@ static void
 free_parser_data(void)
 {
 	free_def_list(&defs);
+	free_def_list(&old_defs);
 	free_multiline_stack_list(&multiline_stack);
 }
 
