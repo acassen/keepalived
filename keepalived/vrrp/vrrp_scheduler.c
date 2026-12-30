@@ -787,15 +787,16 @@ try_up_instance(vrrp_t *vrrp, bool leaving_init, vrrp_fault_fl_t resolved_flag)
 		if (__test_bit(LOG_DETAIL_BIT, &debug))
 			log_message(LOG_INFO, "%s: sending gratuitous %s for %s", vrrp->iname, vrrp->family == AF_INET ? "ARP" : "NA", inet_sockaddrtos(&vrrp->saddr));
 
-		ip_addr.ifp = IF_BASE_IFP(vrrp->ifp);
+		/* The address is on the configured interface, which may itself be a macvlan */
+		ip_addr.ifp = VRRP_CONFIGURED_IFP(vrrp);
 
 		if (vrrp->saddr.ss_family == AF_INET) {
 			ip_addr.u.sin.sin_addr.s_addr = PTR_CAST(struct sockaddr_in, &vrrp->saddr)->sin_addr.s_addr;
-			send_gratuitous_arp_immediate(ip_addr.ifp, &ip_addr);
+			send_gratuitous_arp_immediate(IF_BASE_IFP(ip_addr.ifp), &ip_addr);
 		} else {
 			/* IPv6 */
 			ip_addr.u.sin6_addr = PTR_CAST(struct sockaddr_in6, &vrrp->saddr)->sin6_addr;
-			ndisc_send_unsolicited_na_immediate(ip_addr.ifp, &ip_addr);
+			ndisc_send_unsolicited_na_immediate(IF_BASE_IFP(ip_addr.ifp), &ip_addr);
 		}
 	}
 
